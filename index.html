@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Ma Boutique - EMU ELECTRONIC</title>
+    <style>
+        .cart-drawer { transition: transform 0.3s; }
+        .cart-hidden { transform: translateX(100%); }
+        /* Force le mode clair même si le téléphone est en mode sombre */
+        :root { color-scheme: light; }
+    </style>
+</head>
+<body class="bg-white text-gray-900">
+    <nav class="bg-white shadow p-4 sticky top-0 z-50 flex justify-between items-center">
+        <a href="#" class="text-2xl font-black text-blue-700 cursor-pointer">EMU ELECTRONIC</a>
+        <button onclick="toggleCart()" class="relative p-2">
+            <i class="fa-solid fa-cart-shopping text-2xl text-gray-800"></i>
+            <span id="cart-count" class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">0</span>
+        </button>
+    </nav>
+
+    <main class="container mx-auto p-6 md:p-8">
+        <h2 class="text-2xl font-bold mb-8 text-gray-800 border-l-4 border-blue-700 pl-3">Nos Articles</h2>
+        <div id="product-grid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/50 z-[60] hidden"></div>
+    <div id="cart-drawer" class="fixed right-0 top-0 h-full w-80 bg-white z-[70] cart-drawer cart-hidden shadow-2xl p-6 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold">Mon Panier</h3>
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-black"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+        <div id="cart-items" class="flex-grow overflow-y-auto space-y-4"></div>
+        <div class="border-t pt-4 mt-4">
+            <p class="flex justify-between font-bold text-lg mb-4">Total: <span id="cart-total" class="text-blue-700">0 FCFA</span></p>
+            <button onclick="sendToWhatsApp()" class="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl font-bold shadow-lg transition flex items-center justify-center gap-2">
+                <i class="fa-brands fa-whatsapp text-xl"></i> Commander sur WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <footer class="bg-gray-50 border-t mt-20 pt-10 pb-6">
+        <div class="container mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-10 text-gray-800">
+            <div>
+                <h4 class="font-bold text-lg mb-4 text-blue-700 uppercase">À Propos</h4>
+                <p class="text-gray-600 text-sm leading-relaxed"><strong>EMU ELECTRONIC</strong> est votre boutique de référence pour les gadgets high-tech et accessoires de mode. Qualité et durabilité garanties.</p>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-4 text-blue-700 uppercase">Nous Trouver</h4>
+                <ul class="text-gray-600 text-sm space-y-3">
+                    <li class="flex items-start gap-2"><i class="fa-solid fa-location-dot mt-1 text-blue-600"></i><span>Yaoundé, Face au marché central</span></li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-phone text-blue-600"></i><span>+237 695 745 936 / 693 352 516</span></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-4 text-blue-700 uppercase">Horaires</h4>
+                <ul class="text-gray-600 text-sm space-y-1">
+                    <li class="flex justify-between"><span>Lundi - Samedi :</span> <span>08h00 - 19h00</span></li>
+                    <li class="flex justify-between text-red-500 font-bold"><span>Dimanche :</span> <span>Fermé</span></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t mt-10 pt-6 text-center text-gray-400 text-xs uppercase tracking-widest">
+            <p>&copy; 2026 EMU ELECTRONIC. Boutique physique & en ligne.</p>
+        </div>
+    </footer> 
+
+    <script>
+        const products = [
+            { id: 1, name: "Montre Quartz", price: 15000, img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500", isNew: true, description: "Étanche jusqu'à 30m, bracelet en cuir véritable. Garantie 6 mois.", stock: 5},
+            { id: 2, name: "Écouteurs", price: 25000, img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500", isNew: false, description: "Étanche jusqu'à 3m, coussinets bien souples, confort au rdv.", stock: 1},
+            { id: 3, name: "Sac Urban", price: 18000, img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500", isNew: true, description: "Étanche, manche très souple. Garantie 5 mois.", stock: 8 },
+            { id: 4, name: "Rose Claire", price: 8000, img: "Roseclaire.png", isNew: true, description: "Décoration intérieure haut de gamme.", stock: 0 }
+        ];
+
+        let cart = [];
+        const NUMERO_WA = "237695745936";
+
+        function render() {
+            const grid = document.getElementById('product-grid');
+            if(!grid) return;
+
+            grid.innerHTML = products.map(p => {
+                const sColor = p.stock <= 3 ? 'text-red-600 font-bold' : 'text-green-600';
+                const sTxt = p.stock > 0 ? "En stock: " + p.stock : "Rupture de stock";
+
+                return `
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col h-full hover:shadow-md transition">
+                    ${p.isNew ? '<span class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-full z-10">NOUVEAU</span>' : ''}
+                    
+                    <div class="h-44 overflow-hidden rounded-xl mb-4 bg-gray-50 flex-shrink-0">
+                        <img src="${p.img}" class="w-full h-full object-cover">
+                    </div>
+                    
+                    <div class="flex-grow flex flex-col">
+                        <h4 class="font-bold text-gray-800 text-lg mb-1">${p.name}</h4>
+                        <p class="text-gray-400 text-xs mb-4 italic flex-grow">${p.description}</p>
+                        
+                        <div class="mt-auto flex justify-between items-center pb-2">
+                            <span class="text-blue-700 font-black text-xl">${p.price.toLocaleString()} F</span>
+                            <span class="text-[11px] ${sColor} uppercase tracking-tighter">
+                                <i class="fa-solid fa-box-open mr-1"></i>${sTxt}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <button onclick="addToCart(${p.id})" 
+                            class="w-full bg-gray-900 text-white mt-4 py-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-sm active:scale-95">
+                        Ajouter au panier
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        function addToCart(id) {
+            const p = products.find(item => item.id === id);
+            const inCart = cart.filter(item => item.id === id).length;
+
+            if (p.stock <= 0) return alert("Désolé, article en rupture !");
+            if (inCart >= p.stock) return alert("Quantité maximum en stock atteinte !");
+
+            cart.push(p);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('cart-count').innerText = cart.length;
+            const container = document.getElementById('cart-items');
+            
+            if (cart.length === 0) {
+                container.innerHTML = '<div class="text-center py-10"><i class="fa-solid fa-cart-arrow-down text-gray-200 text-5xl mb-3"></i><p class="text-gray-400 text-sm">Votre panier est vide.</p></div>';
+            } else {
+                container.innerHTML = cart.map((item, index) => `
+                    <div class="flex justify-between items-center bg-gray-50 p-3 rounded-xl border border-gray-100">
+                        <div class="flex items-center gap-3">
+                            <img src="${item.img}" class="w-12 h-12 object-cover rounded-lg shadow-sm">
+                            <div>
+                                <p class="font-bold text-sm text-gray-800">${item.name}</p>
+                                <p class="text-blue-600 font-bold text-xs">${item.price.toLocaleString()} F</p>
+                            </div>
+                        </div>
+                        <button onclick="removeItem(${index})" class="text-red-400 hover:text-red-600 p-2 transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-total').innerText = total.toLocaleString() + " FCFA";
+        }
+
+        function removeItem(index) {
+            cart.splice(index, 1);
+            updateUI();
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-drawer').classList.toggle('cart-hidden');
+            document.getElementById('cart-overlay').classList.toggle('hidden');
+        }
+
+        function sendToWhatsApp() {
+            if (cart.length === 0) return alert("Votre panier est vide");
+
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            let msg = "Bonjour EMU ELECTRONIC, je souhaite passer une commande :\n\n";
+            
+            cart.forEach((item, index) => {
+                msg += (index + 1) + ". " + item.name + " (" + item.price.toLocaleString() + " F)\n";
+            });
+
+            msg += "\n*TOTAL À PAYER : " + total.toLocaleString() + " FCFA*";
+            msg += "\n\nMon quartier de livraison : ";
+
+            const url = "https://wa.me/" + NUMERO_WA + "?text=" + encodeURIComponent(msg);
+            window.open(url, "_blank");
+        }
+
+        window.onload = render;
+    </script>
+</body>
+</html>
